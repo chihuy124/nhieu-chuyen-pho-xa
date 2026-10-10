@@ -120,6 +120,33 @@ test("every tap on either banner is counted", async () => {
   await saveSettings(DEFAULT_SETTINGS);
 });
 
+test("the handshake with each shop starts in the HTML, before any script runs", async () => {
+  const { renderArticlePage } = require("../lib/article-page");
+  const { promoPreconnectOrigins } = require("../lib/promo");
+
+  const settings = {
+    ...LIVE_SETTINGS,
+    shopeeUrl: "https://s.shopee.vn/80CJxemL1I",
+    defaultTikTokUrl: "https://www.tiktok.com/view/product/1736162251526342591?utm_source=copy",
+  };
+  // Banner 2 được server giải sẵn link nên đích luôn là shopee.vn, không phải link rút gọn.
+  assert.deepEqual(promoPreconnectOrigins(settings), ["https://www.tiktok.com", "https://shopee.vn"]);
+  assert.deepEqual(promoPreconnectOrigins({ ...settings, promoEnabled: false }), [], "tắt quảng cáo thì không bắt tay");
+
+  const html = renderArticlePage({
+    post: { title: "T", excerpt: "", coverImage: "", contentHtml: "<p>x</p>", videos: [], publishedAt: "2026-10-11" },
+    settings,
+    canonicalUrl: "https://example.com/bai/",
+    preconnectOrigins: promoPreconnectOrigins(settings),
+  });
+  for (const origin of ["https://www.tiktok.com", "https://shopee.vn"]) {
+    assert.ok(html.includes(`<link rel="preconnect" href="${origin}" />`), `thiếu preconnect: ${origin}`);
+    assert.ok(html.includes(`<link rel="dns-prefetch" href="${origin}" />`), `thiếu dns-prefetch: ${origin}`);
+  }
+  assert.ok(html.indexOf('rel="preconnect" href="https://www.tiktok.com"') < html.indexOf("post.js"),
+    "phải bắt tay trước khi tải script, vì banner 1 hiện gần như tức thì");
+});
+
 test("the connection to each shop is warmed up before the banner can be tapped", () => {
   const script = fs.readFileSync(path.join(__dirname, "..", "assets", "post.js"), "utf8");
 
