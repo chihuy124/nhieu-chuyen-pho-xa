@@ -144,6 +144,15 @@ test("the browser still navigates straight to the shop, with no redirect hop in 
   assert.match(script, /location\.assign\(resolvedTarget\)/);
   assert.doesNotMatch(script, /window\.open|target="_blank"|rel="noreferrer"/);
 
+  // Chuyển hướng phải là việc đầu tiên sau chốt chống bấm trùng; ghi thống kê và dọn
+  // overlay xếp sau để không chen vào giữa cú chạm và lúc app bật lên.
+  const handler = script.slice(script.indexOf("const openTarget"), script.indexOf("overlay.onclick = openTarget"));
+  const navigateAt = handler.indexOf("location.assign(resolvedTarget)");
+  assert.ok(navigateAt > 0, "không tìm thấy lệnh chuyển hướng");
+  for (const after of ["safeSessionSet(seenKey)", "reportPromoClick(banner)", "hideOffer()"]) {
+    assert.ok(handler.indexOf(after) > navigateAt, `${after} phải chạy sau khi đã khởi hành`);
+  }
+
   // Link phải sẵn sàng trước khi overlay hiện, để lúc chạm không phải chờ mạng.
   const showOffer = script.slice(script.indexOf("const showOffer"), script.indexOf("overlay.onclick = openTarget"));
   assert.match(showOffer, /await Promise\.all\(/);

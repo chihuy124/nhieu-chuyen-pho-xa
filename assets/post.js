@@ -143,10 +143,14 @@
         event.stopPropagation();
         if (promoRedirecting) return;
         promoRedirecting = true;
+        // Khởi hành trước, ghi sổ sau: trình duyệt bắt đầu mở app ngay mili giây đầu
+        // thay vì đợi ghi sessionStorage, dựng beacon và dọn overlay. sendBeacon sinh
+        // ra để sống sót qua lúc rời trang, sessionStorage thì ghi đồng bộ, nên không
+        // mất lượt thống kê nào.
+        location.assign(resolvedTarget);
         safeSessionSet(seenKey);
         reportPromoClick(banner);
         hideOffer();
-        location.assign(resolvedTarget);
       };
 
       overlay.onclick = openTarget;
