@@ -68,7 +68,7 @@ test("server-rendered article page contains content and escaped Open Graph metad
   assert.match(html, /href="https:\/\/www\.facebook\.com\/nhieuchuyenphoxa"/);
   assert.match(html, /FANPAGE: <a[^>]*>THEO DÕI TẠI ĐÂY<\/a>/);
   assert.doesNotMatch(html, /class="article-logo"/);
-  assert.match(html, /site\.css\?v=3/);
+  assert.match(html, /site\.css\?v=4/);
 });
 
 test("article client trusts server-rendered content without refetching post or settings", () => {
@@ -149,7 +149,7 @@ test("article page falls back to site metadata and avoids duplicate embedded vid
   });
   assert.match(html, /og:image" content="https:\/\/cdn\.example\.com\/logo\.jpg/);
   assert.match(html, /description" content="Mô tả site/);
-  assert.equal((html.match(/inside\.mp4/g) || []).length, 1);
+  assert.equal((html.match(/<video\b[^>]*inside\.mp4/g) || []).length, 1);
   assert.match(html, /<video[^>]*preload="auto"/);
   assert.match(html, /post\.js\?v=13/);
   assert.match(html, /<img id="promo-image" alt="Khuyến mãi đặc biệt"/);

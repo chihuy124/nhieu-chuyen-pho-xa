@@ -60,13 +60,17 @@ button, input, textarea, select { font: inherit; }
 .loading-card { height: 320px; background: linear-gradient(100deg, #f1f0ed 30%, #faf9f7 50%, #f1f0ed 70%); background-size: 300% 100%; animation: loading 1.5s infinite; }
 @keyframes loading { from { background-position: 100% 0; } to { background-position: 0 0; } }
 .pagination { display: flex; justify-content: center; gap: 10px; padding: 20px 0 70px; }
-.pagination button, .button-link { border: 1px solid var(--ink); background: #fff; padding: 10px 15px; text-decoration: none; cursor: pointer; }
-.pagination button[aria-current="page"] { color: #fff; background: var(--ink); }
+.pagination button, .pagination .page-link, .button-link { border: 1px solid var(--ink); background: #fff; padding: 10px 15px; text-decoration: none; cursor: pointer; display: inline-block; }
+.pagination button[aria-current="page"], .pagination .page-link[aria-current="page"] { color: #fff; background: var(--ink); }
 .empty-state { margin: 48px 0; padding: 44px 24px; text-align: center; background: var(--soft); }
 .empty-state h1, .empty-state h2 { margin-top: 0; }
 .site-footer { padding: 34px 24px; color: var(--muted); text-align: center; border-top: 1px solid var(--line); font-size: .84rem; }
 
 .article-shell { max-width: 700px; padding: 36px 0 80px; }
+.breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 18px; color: var(--muted); font-size: .82rem; }
+.breadcrumb a { text-decoration: none; }
+.breadcrumb a:hover, .breadcrumb a:focus-visible { color: var(--ink); text-decoration: underline; }
+.breadcrumb span[aria-current="page"] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: min(520px, 70vw); }
 .article-header h1 { max-width: 650px; margin: 0; font-size: clamp(2.15rem, 6vw, 4rem); line-height: 1.08; letter-spacing: -.05em; font-weight: 400; }
 .article-meta { display: flex; flex-wrap: wrap; gap: 12px; margin: 18px 0 0; color: var(--muted); font-size: .82rem; }
 .article-excerpt { margin: 36px 0 28px; font-size: clamp(1.1rem, 2.8vw, 1.32rem); line-height: 1.65; font-weight: 600; }
@@ -81,6 +85,16 @@ button, input, textarea, select { font: inherit; }
 .article-fanpage { max-width: 650px; margin: 42px auto 0; font-size: clamp(1.15rem, 3.2vw, 1.45rem); line-height: 1.45; letter-spacing: -.025em; }
 .article-fanpage a { font-weight: 700; text-underline-offset: 4px; text-decoration-thickness: 2px; }
 .article-fanpage a:hover, .article-fanpage a:focus-visible { color: var(--accent); }
+.related-posts { max-width: 650px; margin: 56px auto 0; padding-top: 28px; border-top: 1px solid var(--line); }
+.related-posts h2 { margin: 0 0 20px; font-size: 1.25rem; font-weight: 600; letter-spacing: -.025em; }
+.related-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.related-card { display: grid; grid-template-columns: 84px 1fr; gap: 12px; align-items: start; text-decoration: none; }
+.related-thumb { aspect-ratio: 1; overflow: hidden; background: var(--soft); }
+.related-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.related-body { display: grid; gap: 4px; min-width: 0; }
+.related-body time { color: var(--muted); font-size: .75rem; }
+.related-body strong { font-size: .92rem; line-height: 1.38; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.related-card:hover strong { color: var(--accent); }
 .article-loading div { height: 26px; margin-bottom: 18px; background: var(--soft); }
 .article-loading div:first-child { height: 64px; }
 .article-loading div:last-child { width: 70%; }
@@ -104,6 +118,7 @@ body.promo-open { overflow: hidden; }
   .post-card p { -webkit-line-clamp: 2; font-size: .84rem; }
   .article-shell { padding-top: 28px; }
   .site-name-logo { width: 40px; height: 40px; flex-basis: 40px; }
+  .related-list { grid-template-columns: 1fr; }
   .promo-overlay { padding: 28px 14px; }
   .promo-card { width: min(100%, 520px); padding: 20px; }
   .promo-close { top: 0; right: 0; width: 54px; height: 54px; font-size: 58px; }

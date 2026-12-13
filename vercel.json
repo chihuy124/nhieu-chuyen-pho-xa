@@ -1,6 +1,26 @@
 {
   "rewrites": [
     {
+      "source": "/",
+      "destination": "/api/content/home"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "/api/content/robots"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/content/sitemap"
+    },
+    {
+      "source": "/rss.xml",
+      "destination": "/api/content/rss"
+    },
+    {
+      "source": "/llms.txt",
+      "destination": "/api/content/llms"
+    },
+    {
       "source": "/l-j.co/profile/id-:id",
       "destination": "/api/shim/profile?id=:id"
     },
