@@ -453,6 +453,7 @@
   function initCrawlDefaults() {
     const sourceTypeInput = document.querySelector('input[name="crawl-type"][value="source"]');
     if (sourceTypeInput) sourceTypeInput.checked = true;
+    document.getElementById("crawl-source").value = "https://honghotduong.com";
     const singleModeInput = document.querySelector('input[name="crawl-mode"][value="single"]');
     if (singleModeInput) singleModeInput.checked = true;
     document.getElementById("crawl-date").value = localDateTime().slice(0, 10);

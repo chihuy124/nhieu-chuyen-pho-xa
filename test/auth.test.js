@@ -39,5 +39,15 @@ test("session helpers reject malformed data and serialize clear cookies", () => 
   assert.equal(verifySessionToken("bad", "secret"), false);
   assert.equal(verifySessionToken("not-json.signature", "secret"), false);
   assert.match(sessionCookie("token"), /^admin_session=token;/);
+  assert.match(sessionCookie("token"), /Max-Age=2592000/);
   assert.match(sessionCookie("", { clear: true }), /Max-Age=0/);
+});
+
+test("default admin session token lasts 30 days", () => {
+  const now = 1_800_000_000_000;
+  const secret = ["session", "secret", "with", "enough", "length"].join("-");
+  const token = createSessionToken(secret, now);
+  const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+  assert.equal(verifySessionToken(token, secret, now + thirtyDaysMs - 1000), true);
+  assert.equal(verifySessionToken(token, secret, now + thirtyDaysMs + 1000), false);
 });
