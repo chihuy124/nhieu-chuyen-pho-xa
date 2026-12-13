@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/admin/admin.css?v=6" />
+  <link rel="stylesheet" href="/admin/admin.css?v=7" />
 </head>
 <body>
   <main id="login-screen" class="login-screen">
@@ -34,7 +34,6 @@
         <button class="nav-item" data-section="trash">Thùng rác</button>
         <button class="nav-item" data-section="clicks">Click banner</button>
         <button class="nav-item" data-section="crawl">Crawl nội dung</button>
-        <button class="nav-item" data-section="links">Link Facebook</button>
         <button class="nav-item" data-section="settings">Cấu hình website</button>
       </nav>
       <div class="sidebar-footer">
@@ -118,7 +117,17 @@
           <form id="crawl-form" class="content-card form-card">
             <p class="eyebrow">WordPress Importer</p>
             <h2>Crawl nội dung</h2>
-            <p class="muted">Chọn một ngày để crawl nhanh, hoặc chuyển sang khoảng ngày khi cần. Hệ thống có thể chạy lại mà không tạo bản sao.</p>
+            <p class="muted">Crawl theo nguồn và ngày, hoặc dán link một bài viết cụ thể từ bất kỳ trang nào. Hệ thống có thể chạy lại mà không tạo bản sao.</p>
+            <fieldset class="crawl-mode-picker">
+              <legend>Crawl theo</legend>
+              <label><input type="radio" name="crawl-type" value="source" checked /><span>Nguồn</span></label>
+              <label><input type="radio" name="crawl-type" value="url" /><span>Link bài viết</span></label>
+            </fieldset>
+            <div id="crawl-url-fields" hidden>
+              <label>Link bài viết<input id="crawl-url" type="url" inputmode="url" placeholder="https://example.com/bai-viet" autocomplete="off" /></label>
+              <p class="muted crawl-hint">Dán link của một bài viết bất kỳ. Trang WordPress sẽ được lấy qua API; các trang khác được đọc trực tiếp từ HTML.</p>
+            </div>
+            <div id="crawl-source-fields">
             <label>Nguồn crawl
               <select id="crawl-source">
                 <option value="https://nhieuchuyenduongpho.com">Nhiều Chuyện Đường Phố</option>
@@ -138,6 +147,7 @@
               <label>Từ ngày<input id="crawl-from" type="date" /></label>
               <label>Đến ngày<input id="crawl-to" type="date" /></label>
             </div>
+            </div>
             <button id="crawl-button" class="primary-button" type="submit">Bắt đầu crawl</button>
           </form>
           <aside class="content-card progress-card">
@@ -147,24 +157,6 @@
             <progress id="crawl-progress" class="progress-track" max="100" value="0">0%</progress>
             <p id="crawl-message" class="muted">Chọn ngày để bắt đầu.</p>
             <div class="crawl-stats"><span>Đã xử lý<strong id="crawl-processed">0</strong></span><span>Lỗi<strong id="crawl-errors">0</strong></span></div>
-          </aside>
-        </div>
-      </section>
-
-      <section class="admin-content section-panel" data-panel="links" hidden>
-        <div class="split-layout">
-          <form id="link-form" class="content-card form-card">
-            <p class="eyebrow">Chia sẻ Facebook</p>
-            <h2>Tạo link mở bài &amp; TikTok</h2>
-            <label>Chọn bài viết<select id="link-post" required><option value="">Chọn bài viết…</option></select></label>
-            <label>Link TikTok<input id="link-tiktok" type="url" placeholder="https://vt.tiktok.com/..." required /></label>
-            <button class="primary-button" type="submit">Tạo link chia sẻ</button>
-          </form>
-          <aside class="content-card link-result-card">
-            <p class="eyebrow">Link đã tạo</p>
-            <h2>Sẵn sàng chia sẻ</h2>
-            <p id="link-result" class="link-result">Link mới sẽ xuất hiện ở đây.</p>
-            <button id="copy-link" class="secondary-button" type="button" disabled>Sao chép link</button>
           </aside>
         </div>
       </section>
@@ -222,10 +214,7 @@
           <label>Ngày đăng<input id="post-date" type="datetime-local" required /></label>
         </div>
         <label>Video — mỗi URL một dòng<textarea id="post-videos" rows="4" placeholder="https://.../video.mp4"></textarea></label>
-        <div class="field-grid two">
-          <label>Link TikTok<input id="post-tiktok" type="url" placeholder="https://vt.tiktok.com/..." /></label>
-          <label>Trạng thái<select id="post-status"><option value="draft">Bản nháp</option><option value="published">Đã xuất bản</option></select></label>
-        </div>
+        <label>Trạng thái<select id="post-status"><option value="published" selected>Đã xuất bản</option><option value="draft">Bản nháp</option></select></label>
       </div>
       <footer><button id="delete-post" class="danger-button" type="button" hidden>Chuyển vào thùng rác</button><span></span><button id="cancel-post" class="secondary-button" type="button">Hủy</button><button class="primary-button" type="submit">Lưu bài viết</button></footer>
       <p id="post-error" class="form-error" role="alert"></p>
@@ -233,6 +222,6 @@
   </dialog>
 
   <div id="toast" class="toast" role="status" hidden></div>
-  <script src="/admin/admin.js?v=14" defer></script>
+  <script src="/admin/admin.js?v=17" defer></script>
 </body>
 </html>

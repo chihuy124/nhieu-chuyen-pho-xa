@@ -21,7 +21,7 @@ test("admin settings do not expose or submit an editable logo URL", () => {
   assert.match(script, /promoOrder/);
   assert.match(html, /setting-fanpage/);
   assert.match(script, /fanpageUrl/);
-  assert.match(html, /admin\.js\?v=14/);
+  assert.match(html, /admin\.js\?v=17/);
 });
 
 test("in-app escape script uses the configured external browser target", () => {
@@ -37,7 +37,7 @@ test("post row action menu can copy the full article permalink", () => {
   assert.match(script, /navigator\.clipboard/);
   assert.match(script, /post\.permalink/);
   assert.match(script, /aria-haspopup/);
-  assert.match(html, /admin\.js\?v=14/);
+  assert.match(html, /admin\.js\?v=17/);
 });
 
 test("crawl form defaults to one day and can switch to a date range", () => {
@@ -63,7 +63,41 @@ test("crawl form defaults to one day and can switch to a date range", () => {
   assert.match(script, /fetchWordPressSource/);
   assert.match(script, /retry-after/);
   assert.match(script, /sourceResponse\.status >= 500/);
-  assert.match(html, /admin\.js\?v=14/);
+  assert.match(html, /admin\.js\?v=17/);
+});
+
+test("crawl form can switch from sources to a single article link", () => {
+  const root = path.join(__dirname, "..");
+  const html = fs.readFileSync(path.join(root, "admin", "index.html"), "utf8");
+  const script = fs.readFileSync(path.join(root, "admin", "admin.js"), "utf8");
+  const adminRouter = fs.readFileSync(path.join(root, "api", "admin", "[action].js"), "utf8");
+  assert.match(html, /name="crawl-type" value="source" checked/);
+  assert.match(html, /name="crawl-type" value="url"/);
+  assert.match(html, /id="crawl-url-fields" hidden/);
+  assert.match(html, /id="crawl-url" type="url"/);
+  assert.match(html, /id="crawl-source-fields"/);
+  assert.match(script, /\/api\/admin\/crawl-url/);
+  assert.match(script, /selectedCrawlType\(\) === "url"/);
+  assert.match(script, /initCrawlDefaults/);
+  assert.match(adminRouter, /"crawl-url": require/);
+});
+
+test("admin no longer exposes the Facebook share-link tab", () => {
+  const root = path.join(__dirname, "..");
+  const html = fs.readFileSync(path.join(root, "admin", "index.html"), "utf8");
+  const script = fs.readFileSync(path.join(root, "admin", "admin.js"), "utf8");
+  assert.doesNotMatch(html, /data-section="links"|data-panel="links"|Link Facebook|id="link-form"/);
+  assert.doesNotMatch(script, /link-form|link-post|copy-link|\/api\/shim\/create/);
+});
+
+test("post editor hides TikTok URL and defaults status to published", () => {
+  const root = path.join(__dirname, "..");
+  const html = fs.readFileSync(path.join(root, "admin", "index.html"), "utf8");
+  const script = fs.readFileSync(path.join(root, "admin", "admin.js"), "utf8");
+  assert.doesNotMatch(html, /id="post-tiktok"/);
+  assert.doesNotMatch(script, /post-tiktok/);
+  assert.match(html, /id="post-status"><option value="published" selected>/);
+  assert.match(script, /post\?\.status \|\| "published"/);
 });
 
 test("admin post library exposes a soft-delete trash workflow", () => {
@@ -96,7 +130,7 @@ test("admin post library filters by date and renders one block per day", () => {
   assert.match(script, /groupPostsByDate/);
   assert.match(script, /searchParams\.set\("date"/);
   assert.match(script, /posts-date-filter/);
-  assert.match(html, /admin\.js\?v=14/);
+  assert.match(html, /admin\.js\?v=17/);
 });
 
 test("article promo script respects configured order and schedules the second popup after returning", () => {

@@ -7,7 +7,7 @@
   const loginScreen = document.getElementById("login-screen");
   const app = document.getElementById("admin-app");
   const dialog = document.getElementById("post-dialog");
-  const state = { posts: [], page: 1, totalPages: 1, dateFilter: "", trashPage: 1, trashTotalPages: 1, settings: null, shareUrl: "", clickDate: "", clickRange: "14" };
+  const state = { posts: [], page: 1, totalPages: 1, dateFilter: "", trashPage: 1, trashTotalPages: 1, settings: null, clickDate: "", clickRange: "14" };
 
   async function request(path, options = {}) {
     const headers = { ...(options.headers || {}) };
@@ -232,10 +232,7 @@
     for (let page = Math.max(1, data.page - 2); page <= Math.min(data.totalPages, data.page + 2); page += 1) {
       const button = document.createElement("button"); button.type = "button"; button.textContent = page; button.classList.toggle("active", page === data.page); button.addEventListener("click", () => loadPosts(page)); pagination.append(button);
     }
-    if (!state.dateFilter) {
-      refreshMetrics(data);
-      refreshPostSelect();
-    }
+    if (!state.dateFilter) refreshMetrics(data);
   }
 
   function refreshMetrics(data) {
@@ -243,13 +240,6 @@
     document.getElementById("metric-videos").textContent = state.posts.reduce((sum, post) => sum + (post.videos?.length || 0), 0);
     document.getElementById("metric-published").textContent = state.posts.filter((post) => post.status === "published").length;
     document.getElementById("recent-posts").replaceChildren(...state.posts.slice(0, 6).map(recentItem));
-  }
-
-  function refreshPostSelect() {
-    const select = document.getElementById("link-post");
-    const current = select.value;
-    select.replaceChildren(new Option("Chọn bài viết…", ""), ...state.posts.map((post) => new Option(post.title, post.slug)));
-    select.value = current;
   }
 
   async function loadPosts(page = 1) {
@@ -405,8 +395,7 @@
     document.getElementById("post-cover").value = post?.coverImage || "";
     document.getElementById("post-date").value = localDateTime(post?.publishedAt);
     document.getElementById("post-videos").value = (post?.videos || []).join("\n");
-    document.getElementById("post-tiktok").value = post?.tiktokUrl || "";
-    document.getElementById("post-status").value = post?.status || "draft";
+    document.getElementById("post-status").value = post?.status || "published";
     document.getElementById("delete-post").hidden = !post;
     document.getElementById("post-error").textContent = "";
     dialog.showModal();
@@ -423,7 +412,6 @@
       coverImage: document.getElementById("post-cover").value,
       publishedAt: new Date(document.getElementById("post-date").value).toISOString(),
       videos: document.getElementById("post-videos").value.split("\n").map((value) => value.trim()).filter(Boolean),
-      tiktokUrl: document.getElementById("post-tiktok").value,
       status: document.getElementById("post-status").value,
     };
     try {
@@ -437,21 +425,38 @@
     try { await movePostToTrash(id, true); } catch (error) { document.getElementById("post-error").textContent = error.message; }
   }
 
+  function selectedCrawlType() {
+    return document.querySelector('input[name="crawl-type"]:checked')?.value === "url" ? "url" : "source";
+  }
+
   function setCrawlMode() {
     const crawlMode = document.querySelector('input[name="crawl-mode"]:checked').value;
+    const byUrl = selectedCrawlType() === "url";
     const singleFields = document.getElementById("crawl-single-fields");
     const rangeFields = document.getElementById("crawl-range-fields");
     const singleDate = document.getElementById("crawl-date");
     const fromDateInput = document.getElementById("crawl-from");
     const toDateInput = document.getElementById("crawl-to");
+    document.getElementById("crawl-source-fields").hidden = byUrl;
+    document.getElementById("crawl-url-fields").hidden = !byUrl;
+    document.getElementById("crawl-url").required = byUrl;
     singleFields.hidden = crawlMode !== "single";
     rangeFields.hidden = crawlMode !== "range";
-    singleDate.required = crawlMode === "single";
-    fromDateInput.required = crawlMode === "range";
-    toDateInput.required = crawlMode === "range";
-    document.getElementById("crawl-message").textContent = crawlMode === "single"
-      ? "Chọn ngày để bắt đầu."
-      : "Chọn khoảng ngày để bắt đầu.";
+    singleDate.required = crawlMode === "single" && !byUrl;
+    fromDateInput.required = crawlMode === "range" && !byUrl;
+    toDateInput.required = crawlMode === "range" && !byUrl;
+    let message = crawlMode === "single" ? "Chọn ngày để bắt đầu." : "Chọn khoảng ngày để bắt đầu.";
+    if (byUrl) message = "Dán link bài viết để bắt đầu.";
+    document.getElementById("crawl-message").textContent = message;
+  }
+
+  function initCrawlDefaults() {
+    const sourceTypeInput = document.querySelector('input[name="crawl-type"][value="source"]');
+    if (sourceTypeInput) sourceTypeInput.checked = true;
+    const singleModeInput = document.querySelector('input[name="crawl-mode"][value="single"]');
+    if (singleModeInput) singleModeInput.checked = true;
+    document.getElementById("crawl-date").value = localDateTime().slice(0, 10);
+    setCrawlMode();
   }
 
   function selectedCrawlDates() {
@@ -515,8 +520,70 @@
     throw new Error("Không thể kết nối nguồn WordPress");
   }
 
+  function setCrawlProgress(percent, processed, errors) {
+    document.getElementById("crawl-progress-number").textContent = `${percent}%`;
+    const progress = document.getElementById("crawl-progress"); progress.value = percent; progress.textContent = `${percent}%`;
+    document.getElementById("crawl-processed").textContent = processed;
+    document.getElementById("crawl-errors").textContent = errors;
+  }
+
+  // Với 3 nguồn quen, trình duyệt tự lấy JSON WordPress theo slug (máy chủ hay bị các site này chặn);
+  // không lấy được thì để máy chủ tự crawl link.
+  async function fetchWordPressItemForUrl(articleUrl) {
+    if (!WORDPRESS_SOURCES.has(articleUrl.origin)) return undefined;
+    const slug = articleUrl.pathname.split("/").filter(Boolean).pop();
+    if (!slug) return undefined;
+    try {
+      const sourceUrl = new URL("/wp-json/wp/v2/posts", articleUrl.origin);
+      sourceUrl.searchParams.set("slug", slug);
+      sourceUrl.searchParams.set("_embed", "1");
+      const { items } = await fetchWordPressSource(sourceUrl);
+      return items.find((item) => {
+        try { return new URL(item.link).origin === articleUrl.origin; } catch (_error) { return false; }
+      });
+    } catch (_error) {
+      return undefined;
+    }
+  }
+
+  async function runUrlCrawl() {
+    const button = document.getElementById("crawl-button");
+    const message = document.getElementById("crawl-message");
+    const rawUrl = document.getElementById("crawl-url").value.trim();
+    let articleUrl;
+    try { articleUrl = new URL(rawUrl); } catch (_error) { articleUrl = null; }
+    if (!articleUrl || !["http:", "https:"].includes(articleUrl.protocol)) {
+      message.textContent = "Link bài viết không hợp lệ";
+      return;
+    }
+    button.disabled = true; button.textContent = "Đang crawl…";
+    document.getElementById("crawl-status-dot").className = "status-dot running";
+    setCrawlProgress(10, 0, 0);
+    message.textContent = "Đang tải bài viết…";
+    try {
+      const item = await fetchWordPressItemForUrl(articleUrl);
+      setCrawlProgress(50, 0, 0);
+      const data = await request("/api/admin/crawl-url", {
+        method: "POST",
+        body: JSON.stringify(item ? { url: articleUrl.toString(), item } : { url: articleUrl.toString() }),
+      });
+      setCrawlProgress(100, 1, 0);
+      document.getElementById("crawl-status-dot").className = "status-dot done";
+      const action = data.created ? "Đã thêm" : "Đã cập nhật";
+      const trashNote = data.post.deletedAt ? " (bài này đang nằm trong Thùng rác)" : "";
+      message.textContent = `${action}: ${data.post.title}${trashNote}`;
+      document.getElementById("crawl-url").value = "";
+      await loadPosts(1); toast(`${action} bài viết từ link`);
+    } catch (error) {
+      setCrawlProgress(0, 0, 1);
+      document.getElementById("crawl-status-dot").className = "status-dot";
+      message.textContent = error.message;
+    } finally { button.disabled = false; button.textContent = "Bắt đầu crawl"; }
+  }
+
   async function runCrawl(event) {
     event.preventDefault();
+    if (selectedCrawlType() === "url") return runUrlCrawl();
     const button = document.getElementById("crawl-button");
     const { fromDate, toDate } = selectedCrawlDates();
     const sourceOrigin = document.getElementById("crawl-source").value;
@@ -594,17 +661,6 @@
     try { state.settings = await request("/api/admin/settings", { method:"PUT", body:JSON.stringify(payload) }); toast("Đã lưu cấu hình"); } catch (error) { toast(error.message); }
   }
 
-  async function createLink(event) {
-    event.preventDefault();
-    try {
-      const result = await request("/api/shim/create", { method:"POST", body:JSON.stringify({ postSlug:document.getElementById("link-post").value, url:document.getElementById("link-tiktok").value }) });
-      state.shareUrl = `${location.origin}/l-j.co/profile/id-${result.id}`;
-      document.getElementById("link-result").textContent = state.shareUrl;
-      document.getElementById("copy-link").disabled = false;
-      toast("Đã tạo link chia sẻ");
-    } catch (error) { toast(error.message); }
-  }
-
   async function boot() {
     const session = await request("/api/admin/session").catch(() => ({ authenticated:false }));
     if (!session.authenticated) return;
@@ -643,13 +699,11 @@
     loadPromoClicks().catch((error) => toast(error.message));
   });
   document.getElementById("crawl-form").addEventListener("submit", runCrawl);
-  document.querySelectorAll('input[name="crawl-mode"]').forEach((input) => input.addEventListener("change", setCrawlMode));
+  document.querySelectorAll('input[name="crawl-mode"], input[name="crawl-type"]').forEach((input) => input.addEventListener("change", setCrawlMode));
   document.getElementById("settings-form").addEventListener("submit", saveSettings);
-  document.getElementById("link-form").addEventListener("submit", createLink);
-  document.getElementById("copy-link").addEventListener("click", async () => { if (!state.shareUrl) return; await navigator.clipboard.writeText(state.shareUrl); toast("Đã sao chép link"); });
   document.getElementById("logout-button").addEventListener("click", async () => { await request("/api/admin/logout", { method:"POST" }); location.reload(); });
   document.addEventListener("click", () => closePostMenus());
   document.addEventListener("keydown", (event) => { if (event.key === "Escape") closePostMenus(); });
-  setCrawlMode();
+  initCrawlDefaults();
   boot();
 })();
