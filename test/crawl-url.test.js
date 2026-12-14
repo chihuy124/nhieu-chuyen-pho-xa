@@ -350,6 +350,61 @@ test("client-provided WordPress items are limited to configured sources and foll
   assert.equal((await crawlArticleUrl("https://wp.example/a", { fetchText: redirectViaApi.fetchText })).post.title, "Đích");
 });
 
+test("crawlArticleUrl follows cross-domain redirect wrappers, Link headers and video-only posts safely", async () => {
+  const wrapperUrl = "https://wrapper.example/2026/12/13/tai-sieu-thi/";
+  const targetUrl = "https://target.example/2026/12/13/bai-that/";
+  const crossDomain = fakeFetcher({
+    [wrapperUrl]: {
+      text: "<html><head></head><body></body></html>",
+      linkHeader: '<https://wrapper.example/wp-json/wp/v2/posts/10>; rel="alternate"; type="application/json"',
+    },
+    "https://wrapper.example/wp-json/wp/v2/posts/10?_embed=1": {
+      contentType: "application/json",
+      text: JSON.stringify({
+        id: 10,
+        link: wrapperUrl,
+        title: { rendered: "Tại siêu thị" },
+        content: { rendered: `<!DOCTYPE html><script>const redirectURL = "${targetUrl}";</script><body><button>TIẾP TỤC XEM</button></body>` },
+      }),
+    },
+    [targetUrl]: {
+      text: '<html><head><link rel="alternate" type="application/json" href="https://target.example/wp-json/wp/v2/posts/99"></head><body></body></html>',
+    },
+    "https://target.example/wp-json/wp/v2/posts/99?_embed=1": {
+      contentType: "application/json",
+      text: JSON.stringify({
+        id: 99,
+        slug: "bai-that",
+        date: "2026-12-13T08:00:00",
+        link: targetUrl,
+        title: { rendered: "Bài video thật" },
+        content: { rendered: '<figure><video controls src="https://cdn.example/clip.mp4"></video></figure>' },
+      }),
+    },
+  });
+  const result = await crawlArticleUrl(wrapperUrl, { fetchText: crossDomain.fetchText });
+  assert.equal(result.method, "wordpress");
+  assert.equal(result.post.id, "wp-target-example-99");
+  assert.equal(result.post.title, "Bài video thật");
+  assert.deepEqual(result.post.videos, ["https://cdn.example/clip.mp4"]);
+
+  // HTML thin redirect wrapper + video-only HTML fallback
+  const htmlWrapper = fakeFetcher({
+    "https://short.example/go": { text: '<html><head><meta http-equiv="refresh" content="0;url=https://video.example/v"></head><body>Tiếp tục xem</body></html>' },
+    "https://video.example/v": { text: articleHtml({ head: '<meta property="og:title" content="Clip nóng">', body: '<article><video src="https://cdn.example/v.mp4"></video></article>' }) },
+  });
+  const videoResult = await crawlArticleUrl("https://short.example/go", { fetchText: htmlWrapper.fetchText });
+  assert.equal(videoResult.method, "html");
+  assert.equal(videoResult.post.title, "Clip nóng");
+  assert.deepEqual(videoResult.post.videos, ["https://cdn.example/v.mp4"]);
+
+  // Private redirect targets are ignored and never fetched
+  const ssrfWrapper = fakeFetcher({
+    "https://bad.example/go": { text: '<html><script>window.location.href = "http://127.0.0.1/secret";</script><body>Tiếp tục xem</body></html>' },
+  });
+  await assert.rejects(crawlArticleUrl("https://bad.example/go", { fetchText: ssrfWrapper.fetchText }), /Không tìm thấy nội dung/);
+});
+
 function mockResponse() {
   return {
     statusCode: 200,
